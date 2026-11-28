@@ -71,6 +71,8 @@ var m = metrics.Metrics()
 
 // +kubebuilder:rbac:groups=k8gb.io,resources=gslbs,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=k8gb.io,resources=gslbs/status,verbs=get;update;patch
+// +kubebuilder:rbac:groups=k8gb.io;k8gb.absa.oss,resources=gslbs/finalizers,verbs=update
+// +kubebuilder:rbac:groups=networking.k8s.io,resources=ingresses/finalizers,verbs=update
 // +kubebuilder:rbac:groups="",resources=events,verbs=create;patch
 
 // Reconcile runs main reconciliation loop
@@ -78,7 +80,7 @@ func (r *GslbReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	ctx, span := r.Tracer.Start(ctx, "Reconcile")
 	defer span.End()
 
-	result := utils.NewReconcileResultHandler(r.Config.ReconcileRequeueSeconds)
+	result := utils.NewReconcileResultHandler(r.Config.ReconcileRequeueSeconds, r.Config.ReconcileRequeueSeconds)
 	// Check that cluster provides available IPs. Without IP's I'm skipping GSLB reconciliation
 	if !r.ZoneService.HasAvailableIPs(ctx) {
 		r.Logger.Info().

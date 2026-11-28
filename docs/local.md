@@ -24,7 +24,9 @@ For more user-centric targets in that makefile consult `make help`.
 
 ## Environment prerequisites
 
-- [Install **Go 1.22.3**](https://golang.org/dl/)
+- [Install **Go**](https://go.dev/dl/) — use the version pinned in [`go.mod`](https://github.com/k8gb-io/k8gb/blob/master/go.mod) (CI uses `go-version-file: ./go.mod`)
+
+- [Install **yq v4**](https://github.com/mikefarah/yq) (Mike Farah's implementation), required by `make test` to generate CRD manifests.
 
 - [Install **Git**](https://git-scm.com/downloads)
 
@@ -44,7 +46,9 @@ For more user-centric targets in that makefile consult `make help`.
 
  - [install **k3d**](https://k3d.io/#installation) to run local [k3s](https://k3s.io/) clusters (minimum v5.3.0 version is required)
 
- - [install **golangci-lint**](https://golangci-lint.run/usage/install/#local-installation) for code quality checks
+ - Install **GNU coreutils** for `timeout`, used to bound image imports. It is included in most Linux distributions; on macOS, run `brew install coreutils` to provide `gtimeout`.
+
+ - [install **golangci-lint**](https://golangci-lint.run/docs/welcome/install/) for code quality checks
 
 ## Running project locally
 
@@ -244,7 +248,7 @@ cluster has been tagged to serve a different region. In this demo we will hit po
 on whether podinfo is running inside the cluster it returns only **eu** or **us**.
 See [Gslb manifest with failover strategy](https://github.com/k8gb-io/k8gb/tree/master/deploy/gslb/k8gb.io_v1beta1_gslb_cr_failover_ingress.yaml)
 
-Switch GLSB to failover mode:
+Switch GSLB to failover mode:
 ```sh
 make init-failover
 ```
@@ -301,7 +305,7 @@ After DNS sync interval is over **eu** will be back
   ...
 }
 ```
-Optionally you can switch GLSB back to round-robin mode
+Optionally you can switch GSLB back to round-robin mode
 ```sh
 make init-round-robin
 ```

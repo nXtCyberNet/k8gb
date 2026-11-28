@@ -15,8 +15,8 @@ k8gb:
   installLegacyCrds: true
   # -- whether it should also deploy the service account, cluster role and cluster role binding
   deployRbac: true
-  # DNSZones - For backward compatibility, the dnsZone and edgeDNSZone fields are allowed; otherwise,
-  # the dnsZones array is used. For valid values, use either dnsZone and edgeDNSZone or dnsZones.
+  # Configure zones with the dnsZones array. The legacy dnsZone and edgeDNSZone fields
+  # are no longer supported; use loadBalancedZone and parentZone in each array entry.
   #
   # When embedded ExternalDNS is enabled, extdns.domainFilters must include every parentZone
   # that k8gb is expected to manage. This includes both parent zones configured here and
@@ -28,7 +28,6 @@ k8gb:
       loadBalancedZone: "cloud.example.com" # -- zone controlled by gslb (same meaning as the old dnsZone)
       dnsZoneNegTTL: 30  # -- Negative TTL for SOA record# -- host/ip[:port] format is supported here where port defaults to 53
       extraPlugins: [] # -- Extra CoreDNS plugins to be enabled for this zone
-      extraServerBlocks: "" # -- Extra CoreDNS server blocks for this zone
       geoDataFilePath: "" # -- GeoData file path
       geoDataField: "" # -- GeoData field
   edgeDNSServers:
@@ -51,8 +50,16 @@ k8gb:
   # If the value remains empty with Infoblox, dynamic geotags are extracted from NS records on the edge DNS.
   # ExternalDNS-based providers (Route53, Cloudflare, etc.) require this value to be set explicitly; see docs/dynamic_geotags.md.
   extGslbClustersGeoTags: "eu,us"
+  # -- A string representing what coreDNS glue A records name should be prefixed with
+  # Default value 'gslb-ns' is kept for backward compatibility. It results into glueA record name following this
+  # pattern: <prefix><tag><converted_zone>.<parentzone> e.g. gslb-ns-eu-cloud.example.com
+  glueAPrefix: "gslb-ns-"
   # -- Reconcile time in seconds
   reconcileRequeueSeconds: 30
+  # -- ZoneDelegation reconcile time in seconds
+  zoneDelegationReconcileRequeueSeconds: 300
+  # -- ZoneDelegation reconcile recovery time in seconds
+  zoneDelegationRecoverySeconds: 60
   # -- TTL of the NS and respective glue record used by external DNS
   nsRecordTTL: 30
 
@@ -110,7 +117,7 @@ coredns:
     # -- CoreDNS CRD plugin image
     repository: registry.k8gb.io/k8gb-io/k8s_crd
     # -- image tag
-    tag: v0.5.0
+    tag: v0.8.0
   # -- Creates serviceAccount for coredns
   serviceAccount:
     create: true
@@ -174,7 +181,7 @@ infoblox:
   wapiPort: 443
   # -- use SSL
   sslVerify: true
-  # -- Request Timeout in secconds
+  # -- Request Timeout in seconds
   httpRequestTimeout: 20
   # -- Size of connections pool
   httpPoolConnections: 10
@@ -183,6 +190,11 @@ infoblox:
 
 extdns:
   enabled: false
+  image:
+    # -- ExternalDNS image, tracked independently of the upstream Helm chart version
+    repository: registry.k8s.io/external-dns/external-dns
+    # -- ExternalDNS image tag
+    tag: v0.24.0
   interval: 20s
   labelFilter: "k8gb.io/dnstype=extdns"
   logLevel: debug
@@ -228,7 +240,7 @@ tracing:
     # -- OpenTelemetry collector into which the k8gb operator sends the spans. It can be further configured to send its data
     # to somewhere else using exporters (Jaeger for instance)
     repository: otel/opentelemetry-collector
-    tag: 0.157.0
+    tag: 0.166.0
     pullPolicy: Always
 
   jaegerImage:
@@ -244,3 +256,17 @@ istio:
 gatewayapi:
   # -- install gatewayapi RBAC
   enabled: true
+
+# Example:
+#   extraServerBlocks: |
+#     example.com:5353 {
+#       errors
+#       forward . /etc/resolv.conf
+#       k8s_crd {
+#         filter k8gb.io/dnstype=glue
+#       }
+#     }
+
+# -- Extra CoreDNS server blocks to be added after all k8gb zones. Useful for adding glue records or additional DNS zones for cluster discovery.
+extraServerBlocks: ""
+

@@ -35,6 +35,7 @@ import (
 	"github.com/miekg/dns"
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 )
 
@@ -339,12 +340,12 @@ func TestWeight(t *testing.T) {
 				ns := fmt.Sprintf("gslb-ns-%s-cloud.example.com", d.region)
 				nsIP := test.authServers[ns].IP
 				for _, v := range d.targets {
-					record := &dns.A{Hdr: dns.RR_Header{Name: dns.Fqdn("localtargets-app.gslb.cloud.example.com"), Rrtype: dns.TypeA, Class: dns.ClassINET, Ttl: 30},
+					record := &dns.A{Hdr: dns.RR_Header{Name: dns.Fqdn("localtargets.app.gslb.cloud.example.com"), Rrtype: dns.TypeA, Class: dns.ClassINET, Ttl: 30},
 						A: net.ParseIP(v)}
 					ips = append(ips, record)
 				}
 				qs.EXPECT().
-					Query("localtargets-app.gslb.cloud.example.com", utils.DNSList{utils.DNSServer{Host: nsIP, Port: 53}}).
+					Query("localtargets.app.gslb.cloud.example.com", utils.DNSList{utils.DNSServer{Host: nsIP, Port: 53}}).
 					Return(utils.DNSQueryResult{Msg: &dns.Msg{Answer: ips}, Err: nil, Status: utils.DNSQueryStatusResolved}).
 					AnyTimes()
 			}
@@ -352,7 +353,6 @@ func TestWeight(t *testing.T) {
 				func(q *dns.Msg) []string { return utils.NewDNSQueryService().ExtractARecords(q) },
 			).AnyTimes()
 			zs.EXPECT().List(gomock.Any()).Return(test.zoneDelegationList, nil).AnyTimes()
-			zs.EXPECT().HasExtClusterGeoTags(gomock.Any()).Return(len(test.config.ExtClustersGeoTagsRaw) > 0).AnyTimes()
 			ipr.EXPECT().GetExposedIPs(gomock.Any()).Return(&ipresolver.Resolved{IPs: test.gslb.Status.LoadBalancer.ExposedIPs}, nil).AnyTimes()
 			zd, _ := zones.NewZoneDelegationWrapper(&test.zoneDelegationList.Items[0], test.config, ipr).GetDetail(context.TODO())
 			zs.EXPECT().ExtendedZoneDelegation(gomock.Any(), gomock.Any()).Return(zd, nil).AnyTimes()
@@ -363,8 +363,15 @@ func TestWeight(t *testing.T) {
 			endpoint, err := ep.GetDNSEndpoint()
 
 			// assert
-			assert.NoError(t, err)
-			assert.Equal(t, test.expectedLabels, map[string]string(endpoint.Spec.Endpoints[1].Labels))
+			require.NoError(t, err)
+			var applicationLabels map[string]string
+			for _, record := range endpoint.Spec.Endpoints {
+				if record.DNSName == "app.gslb.cloud.example.com" {
+					applicationLabels = record.Labels
+					break
+				}
+			}
+			assert.Equal(t, test.expectedLabels, applicationLabels)
 
 		})
 	}

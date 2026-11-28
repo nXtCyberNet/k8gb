@@ -31,6 +31,7 @@
 [![CLOMonitor](https://img.shields.io/endpoint?url=https://clomonitor.io/api/projects/cncf/k8gb/badge)](https://clomonitor.io/projects/cncf/k8gb)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/k8gb-io/k8gb/badge)](https://securityscorecards.dev/viewer/?uri=github.com/k8gb-io/k8gb)
 
+> **Container images:** the Helm chart default is `registry.k8gb.io/k8gb-io/k8gb` (see `chart/k8gb/values.yaml`). Signed/OCI artifacts are also published to `ghcr.io/k8gb-io/*` (see [CONTRIBUTING.md](CONTRIBUTING.md)). The Docker Hub `absaoss/k8gb` badge above reflects historical pulls.
 
 A Global Service Load Balancing solution with a focus on having cloud native qualities and work natively in a Kubernetes context.
 
@@ -137,11 +138,11 @@ k8gb is tested with the following environment options and integration scenarios.
 
 | Type                             | Implementation                                                               |
 |----------------------------------|------------------------------------------------------------------------------|
-| Kubernetes Version               | >= `1.21`                                                                    |
+| Kubernetes Version               | >= `1.32` (CI matrix: `v1.32` / `v1.33` / `v1.34`)                            |
 | Environment                      | Any conformant Kubernetes cluster on-prem or in cloud                        |
-| Ingress Controller               | NGINX, Istio, AWS Load Balancer Controller [*](#clarify)                     |
+| Ingress / Gateway                | Gateway API (recommended), Istio, AWS Load Balancer Controller; Ingress NGINX only as legacy [*](#clarify) |
 | EdgeDNS                          | Infoblox, Route53, NS1, CloudFlare, AzureDNS, GCP Cloud DNS                  |
-| Ingress Integration Modes        | Kubernetes Ingress (embedded/referenced), Istio (VirtualService + Gateway)   |
+| Ingress Integration Modes        | Gateway API (`HTTPRoute` / related), Kubernetes Ingress (embedded/referenced), Istio (VirtualService + Gateway) |
 | Automated E2E Validation         | Multi-cluster automated E2E testing with Terratest and Chainsaw               |
 
 <a name="clarify"></a>

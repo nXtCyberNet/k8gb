@@ -1,9 +1,9 @@
 dependencies:
 - name: coredns
   repository: https://coredns.github.io/helm
-  version: 1.46.1
+  version: 1.50.8
 - name: external-dns
   repository: https://kubernetes-sigs.github.io/external-dns
-  version: 1.21.1
-digest: sha256:44dce71a31fe065083ecf05085889119c41ec9212b8cba2ef58bf76dd4c92ed7
-generated: "2026-07-17T09:22:37.29799664Z"
+  version: 1.24.0
+digest: sha256:5f3af81dc9dc5cf4bbcfb7dbc0a8faf0467a1172782e90eaa188f8ffd6937d98
+generated: "2026-11-20T03:55:51.289525698Z"
