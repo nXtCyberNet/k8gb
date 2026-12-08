@@ -87,7 +87,7 @@ jobs:
           mkdir -p ${{ github.workspace }}/tmp/terratest
           set -o pipefail
           echo "::group::Terratest logs"
-          make terratest | tee ${{ github.workspace }}/tmp/terratest/all.log
+          exit 1
           echo "::endgroup::"
 
       - name: Print debug info
